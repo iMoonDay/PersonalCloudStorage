@@ -1,12 +1,13 @@
 package com.imoonday.personalcloudstorage.client.screen.menu;
 
+import com.imoonday.personalcloudstorage.api.CloudStorageListener;
 import com.imoonday.personalcloudstorage.config.ServerConfig;
 import com.imoonday.personalcloudstorage.core.CloudStorage;
 import com.imoonday.personalcloudstorage.core.PageContainer;
 import com.imoonday.personalcloudstorage.init.ModItems;
 import com.imoonday.personalcloudstorage.init.ModMenuType;
 import com.imoonday.personalcloudstorage.mixin.SlotAccessor;
-import com.imoonday.personalcloudstorage.network.SyncCurrentPageS2CPacket;
+import com.imoonday.personalcloudstorage.network.SyncCurrentPagePacket;
 import com.imoonday.personalcloudstorage.platform.Services;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -40,7 +41,7 @@ public class CloudStorageMenu extends AbstractContainerMenu {
     private int currentPage = 0;
     private PageContainer page;
     @Nullable
-    private Runnable onUpdate;
+    private CloudStorageListener listener;
 
     public CloudStorageMenu(int containerId, Inventory playerInventory) {
         this(containerId, playerInventory, CloudStorage.of(playerInventory.player));
@@ -104,7 +105,7 @@ public class CloudStorageMenu extends AbstractContainerMenu {
 
     public void syncCurrentPage() {
         if (player instanceof ServerPlayer serverPlayer && currentPage != prevPage) {
-            Services.PLATFORM.sendToPlayer(serverPlayer, new SyncCurrentPageS2CPacket(currentPage));
+            Services.PLATFORM.sendToPlayer(serverPlayer, new SyncCurrentPagePacket(currentPage));
             prevPage = currentPage;
         }
     }
@@ -168,16 +169,16 @@ public class CloudStorageMenu extends AbstractContainerMenu {
     @Override
     public void setItem(int slotId, int stateId, ItemStack stack) {
         super.setItem(slotId, stateId, stack);
-        if (this.onUpdate != null) {
-            this.onUpdate.run();
+        if (this.listener != null) {
+            this.listener.onUpdate();
         }
     }
 
     @Override
     public void setData(int id, int data) {
         super.setData(id, data);
-        if (this.onUpdate != null) {
-            this.onUpdate.run();
+        if (this.listener != null) {
+            this.listener.onUpdate();
         }
     }
 
@@ -277,8 +278,17 @@ public class CloudStorageMenu extends AbstractContainerMenu {
         updateSlots();
     }
 
-    public void setOnUpdate(@Nullable Runnable onUpdate) {
-        this.onUpdate = onUpdate;
+    public void turnToPage(int page) {
+        if (level.isClientSide) {
+            Services.PLATFORM.sendToServer(new SyncCurrentPagePacket(page));
+        } else {
+            this.page = cloudStorage.getPage(page);
+            updateSlots();
+        }
+    }
+
+    public void setListener(@Nullable CloudStorageListener listener) {
+        this.listener = listener;
     }
 
     public CloudStorage getCloudStorage() {
@@ -300,6 +310,10 @@ public class CloudStorageMenu extends AbstractContainerMenu {
 
     public void setPageNoUpdate(int page) {
         this.page = cloudStorage.getPage(page);
+    }
+
+    public boolean shouldMemorizePage() {
+        return cloudStorage.getSettings().memorizePage;
     }
 
     public int getContainerRows() {

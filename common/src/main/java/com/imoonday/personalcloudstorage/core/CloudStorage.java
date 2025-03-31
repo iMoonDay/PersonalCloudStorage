@@ -560,24 +560,24 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
         public boolean autoDownload;
         public boolean autoUpload;
         public boolean cycleThroughPages;
+        public boolean memorizePage;
+        public boolean alwaysUpload;
 
         public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("autoDownload", autoDownload);
             tag.putBoolean("autoUpload", autoUpload);
             tag.putBoolean("cycleThroughPages", cycleThroughPages);
+            tag.putBoolean("memorizePage", memorizePage);
+            tag.putBoolean("alwaysUpload", alwaysUpload);
             return tag;
         }
 
         public void load(CompoundTag tag) {
-            if (tag.contains("autoDownload")) {
-                autoDownload = tag.getBoolean("autoDownload");
-            }
-            if (tag.contains("autoUpload")) {
-                autoUpload = tag.getBoolean("autoUpload");
-            }
-            if (tag.contains("cycleThroughPages")) {
-                cycleThroughPages = tag.getBoolean("cycleThroughPages");
-            }
+            if (tag.contains("autoDownload")) autoDownload = tag.getBoolean("autoDownload");
+            if (tag.contains("autoUpload")) autoUpload = tag.getBoolean("autoUpload");
+            if (tag.contains("cycleThroughPages")) cycleThroughPages = tag.getBoolean("cycleThroughPages");
+            if (tag.contains("memorizePage")) memorizePage = tag.getBoolean("memorizePage");
+            if (tag.contains("alwaysUpload")) alwaysUpload = tag.getBoolean("alwaysUpload");
         }
 
         @Override
@@ -586,6 +586,7 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
                    "autoDownload=" + autoDownload +
                    ", autoUpload=" + autoUpload +
                    ", cycleThroughPages=" + cycleThroughPages +
+                   ", memorizePage=" + memorizePage +
                    '}';
         }
     }

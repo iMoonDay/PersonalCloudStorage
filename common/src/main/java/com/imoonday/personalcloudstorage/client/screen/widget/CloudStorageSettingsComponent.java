@@ -67,7 +67,9 @@ public class CloudStorageSettingsComponent implements Renderable, GuiEventListen
         if (isOwner) {
             this.addButton(0, 0, 0, 39, () -> settings.autoDownload, value -> settings.autoDownload = value, Component.translatable("settings.personalcloudstorage.autoDownload"));
             this.addButton(0, 1, 51, 39, () -> settings.autoUpload, value -> settings.autoUpload = value, Component.translatable("settings.personalcloudstorage.autoUpload"));
-            this.addButton(0, 2, 102, 39, () -> settings.cycleThroughPages, value -> settings.cycleThroughPages = value, Component.translatable("settings.personalcloudstorage.cycleThroughPages"));
+            this.addButton(0, 2, 52, 91, () -> settings.alwaysUpload, value -> settings.alwaysUpload = value, Component.translatable("settings.personalcloudstorage.alwaysUpload"));
+            this.addButton(1, 0, 0, 91, () -> settings.memorizePage, value -> settings.memorizePage = value, Component.translatable("settings.personalcloudstorage.memorizePage"));
+            this.addButton(1, 1, 102, 39, () -> settings.cycleThroughPages, value -> settings.cycleThroughPages = value, Component.translatable("settings.personalcloudstorage.cycleThroughPages"));
         } else {
             this.addButton(0, 0, 102, 39, () -> settings.cycleThroughPages, value -> settings.cycleThroughPages = value, Component.translatable("settings.personalcloudstorage.cycleThroughPages"));
         }
@@ -130,7 +132,7 @@ public class CloudStorageSettingsComponent implements Renderable, GuiEventListen
     }
 
     private void renderBackground(GuiGraphics guiGraphics) {
-        guiGraphics.blitNineSliced(WIDGET_TEXTURE, this.x, getBgY(), this.width, this.height, 8, 24, 24, 0, 103);
+        guiGraphics.blitNineSliced(WIDGET_TEXTURE, this.x, getBgY(), this.width, this.height, 8, 24, 24, 22, 12);
     }
 
     private void renderTitle(GuiGraphics guiGraphics) {
@@ -313,7 +315,7 @@ public class CloudStorageSettingsComponent implements Renderable, GuiEventListen
 
         public ToggleVisibilityButton(int x, int y, int width, int height, boolean initialState) {
             super(x, y, width, height, initialState);
-            this.initTextureValues(0, 91, 12, 0, WIDGET_TEXTURE);
+            this.initTextureValues(22, 0, 12, 0, WIDGET_TEXTURE);
         }
 
         @Override

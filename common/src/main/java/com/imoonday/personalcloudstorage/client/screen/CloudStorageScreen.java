@@ -10,6 +10,7 @@ import com.imoonday.personalcloudstorage.core.CloudStorage;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.PageButton;
@@ -20,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import org.lwjgl.glfw.GLFW;
 
 public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu> implements CloudStorageListener {
 
@@ -29,6 +31,8 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
     private static final MutableComponent CANNOT_ADD_PAGE_TEXT = Component.translatable("message.personalcloudstorage.cannot_add_page");
     private static final MutableComponent REMOVE_PAGE_TEXT = Component.translatable("message.personalcloudstorage.remove_page");
     private static final MutableComponent CANNOT_DELETE_TEXT = Component.translatable("message.personalcloudstorage.at_least_one");
+    private static final MutableComponent PAGE_JUMP_TOOLTIP = Component.translatable("message.personalcloudstorage.page_jump_tooltip");
+    private static int memorizedPage = -1;
     private final Player player;
     private final int containerRows;
     private CloudStorageSettingsComponent settingsComponent;
@@ -36,6 +40,8 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
     private PageButton nextPageButton;
     private Button addButton;
     private Button removeButton;
+    private EditBox pageJumpEditBox;
+    private boolean firstInit = true;
 
     public CloudStorageScreen(CloudStorageMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -43,7 +49,7 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
         this.containerRows = menu.getContainerRows();
         this.imageHeight = 114 + this.containerRows * 18;
         this.inventoryLabelY = this.imageHeight - 94;
-        this.menu.setOnUpdate(this::onUpdate);
+        this.menu.setListener(this);
     }
 
     @Override
@@ -84,9 +90,12 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
 
     private void updateAddButton() {
         if (this.addButton != null) {
+            boolean originalActive = this.addButton.active;
             boolean active = this.menu.checkAddAvailable(this.player, true);
-            this.addButton.active = active;
-            this.addButton.setTooltip(Tooltip.create(active ? ADD_PAGE_TEXT : CANNOT_ADD_PAGE_TEXT));
+            if (originalActive != active) {
+                this.addButton.active = active;
+                this.addButton.setTooltip(Tooltip.create(active ? ADD_PAGE_TEXT : CANNOT_ADD_PAGE_TEXT));
+            }
         }
     }
 
@@ -129,6 +138,13 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
                                       .build();
             this.addRenderableWidget(this.removeButton);
 
+            this.pageJumpEditBox = new EditBox(font, this.leftPos + this.imageWidth / 2 - 26, this.topPos + this.inventoryLabelY - 2, 52, 11, Component.empty());
+            this.pageJumpEditBox.setMaxLength(7);
+            this.pageJumpEditBox.setFilter(s -> s.isEmpty() || s.matches("\\d+"));
+            this.pageJumpEditBox.setTooltip(Tooltip.create(PAGE_JUMP_TOOLTIP));
+            this.pageJumpEditBox.visible = false;
+            this.addRenderableWidget(this.pageJumpEditBox);
+
             if (PersonalCloudStorageClient.inventoryProfilesNext) {
                 this.addButton.setX(this.addButton.getX() - 48);
                 this.removeButton.setX(this.removeButton.getX() - 48);
@@ -136,6 +152,10 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
         }
 
         this.onUpdate();
+        if (firstInit && this.menu.shouldMemorizePage() && memorizedPage >= 0) {
+            this.menu.turnToPage(memorizedPage);
+            firstInit = false;
+        }
     }
 
     @Override
@@ -144,6 +164,14 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
         super.render(guiGraphics, mouseX, mouseY, partialTick);
         this.renderPageTurnKeys(guiGraphics);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
+        if (this.pageJumpEditBox != null && !this.pageJumpEditBox.visible && this.menu.getCarried().isEmpty()) {
+            this.pageJumpEditBox.visible = true;
+            boolean mouseOver = this.pageJumpEditBox.isMouseOver(mouseX, mouseY);
+            this.pageJumpEditBox.visible = false;
+            if (mouseOver) {
+                guiGraphics.renderTooltip(font, Component.translatable("message.personalcloudstorage.page_area_tooltip"), mouseX, mouseY);
+            }
+        }
     }
 
     protected void renderPageTurnKeys(GuiGraphics guiGraphics) {
@@ -173,14 +201,29 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
         int j = (this.height - this.imageHeight) / 2;
         guiGraphics.blit(CONTAINER_BACKGROUND, i, j, 0, 0, this.imageWidth, this.containerRows * 18 + 17);
         guiGraphics.blit(CONTAINER_BACKGROUND, i, j + this.containerRows * 18 + 17, 0, 126, this.imageWidth, 96);
-        int page = this.menu.getCurrentPage();
-        int totalPages = this.menu.getCloudStorage().getTotalPages();
-        Component text = Component.literal((page + 1) + "/" + totalPages);
-        guiGraphics.drawString(font, text, (this.width - font.width(text)) / 2, this.topPos + this.inventoryLabelY, 4210752, false);
+        if (pageJumpEditBox == null || !pageJumpEditBox.visible) {
+            int page = this.menu.getCurrentPage();
+            int totalPages = this.menu.getCloudStorage().getTotalPages();
+            Component text = Component.literal((page + 1) + "/" + totalPages);
+            guiGraphics.drawString(font, text, (this.width - font.width(text)) / 2, this.topPos + this.inventoryLabelY, 4210752, false);
+        }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (this.pageJumpEditBox != null && this.menu.getCarried().isEmpty()) {
+            boolean visible = this.pageJumpEditBox.visible;
+            this.pageJumpEditBox.visible = true;
+            boolean mouseOver = this.pageJumpEditBox.isMouseOver((int) mouseX, (int) mouseY);
+            this.pageJumpEditBox.visible = visible;
+            if (button == 0) {
+                this.pageJumpEditBox.setFocused(mouseOver);
+                this.pageJumpEditBox.visible = mouseOver;
+            } else if (button == 1 && mouseOver) {
+                this.pageJumpEditBox.setValue("");
+                this.pageJumpEditBox.setFocused(true);
+            }
+        }
         if (ModKeys.PREVIOUS_PAGE.matchesMouse(button)) {
             pressButton(CloudStorageMenu.PREVIOUS_PAGE_BUTTON_ID);
             playPageTurnSound();
@@ -195,7 +238,23 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (ModKeys.PREVIOUS_PAGE.matches(keyCode, scanCode)) {
+        if (this.pageJumpEditBox != null && this.pageJumpEditBox.isFocused()) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                String text = this.pageJumpEditBox.getValue();
+                if (!text.isEmpty()) {
+                    try {
+                        int page = Math.max(0, Integer.parseInt(text) - 1);
+                        this.menu.turnToPage(page);
+                    } catch (NumberFormatException ignore) {
+
+                    }
+                }
+                this.pageJumpEditBox.setValue("");
+                this.pageJumpEditBox.setFocused(false);
+                this.pageJumpEditBox.visible = false;
+            }
+            return this.pageJumpEditBox.keyPressed(keyCode, scanCode, modifiers);
+        } else if (ModKeys.PREVIOUS_PAGE.matches(keyCode, scanCode)) {
             pressButton(CloudStorageMenu.PREVIOUS_PAGE_BUTTON_ID);
             if (this.prevPageButton != null && this.prevPageButton.visible) {
                 playPageTurnSound();
@@ -215,6 +274,25 @@ public class CloudStorageScreen extends AbstractContainerScreen<CloudStorageMenu
     protected void containerTick() {
         super.containerTick();
         this.updateAddButton();
+        if (this.pageJumpEditBox != null) {
+            this.pageJumpEditBox.tick();
+        }
+    }
+
+    @Override
+    public void onClose() {
+        super.onClose();
+        if (this.menu.isOwnCloudStorage()) {
+            if (this.menu.shouldMemorizePage()) {
+                memorizedPage = this.menu.getCurrentPage();
+            } else {
+                resetMemorizedPage();
+            }
+        }
+    }
+
+    public static void resetMemorizedPage() {
+        memorizedPage = -1;
     }
 
     private void playPageTurnSound() {

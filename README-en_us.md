@@ -10,6 +10,7 @@ Each player will have an independent cloud storage space, which can be expanded 
 
 - **Automatic Replenishment**: Automatically withdraw items from the cloud storage space to ensure that the items in the inventory are always sufficient.
 - **Automatic Storage When Inventory is Full**: When the inventory is full, items will be automatically stored in the cloud storage space.
+- **Prioritize storing into cloud storage**: When items are added into the inventory, they will be prioritized for storage in the cloud storage space.
 
 ## Opening Methods
 

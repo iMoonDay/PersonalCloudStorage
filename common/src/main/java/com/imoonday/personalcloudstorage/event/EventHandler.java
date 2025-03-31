@@ -33,11 +33,17 @@ public class EventHandler {
 
     public static boolean onAddToInventoryFailed(Player player, ItemStack stack) {
         CloudStorage cloudStorage = CloudStorage.of(player);
-        if (cloudStorage.getSettings().autoUpload) {
-            int originalCount = stack.getCount();
-            ItemStack added = cloudStorage.addItem(stack);
-            return added.isEmpty() || added.getCount() < originalCount;
-        }
-        return false;
+        return cloudStorage.getSettings().autoUpload && addToCloudStorage(stack, cloudStorage, false);
+    }
+
+    public static boolean onAddToInventory(Player player, ItemStack stack) {
+        CloudStorage cloudStorage = CloudStorage.of(player);
+        return cloudStorage.getSettings().alwaysUpload && addToCloudStorage(stack, cloudStorage, true);
+    }
+
+    private static boolean addToCloudStorage(ItemStack stack, CloudStorage cloudStorage, boolean empty) {
+        int originalCount = stack.getCount();
+        ItemStack added = cloudStorage.addItem(stack);
+        return added.isEmpty() || !empty && added.getCount() < originalCount;
     }
 }

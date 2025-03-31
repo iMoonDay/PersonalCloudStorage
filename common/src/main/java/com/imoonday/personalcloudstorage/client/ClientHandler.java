@@ -41,6 +41,7 @@ public class ClientHandler {
 
     public static void onDisconnect() {
         ServerConfig.getClientCache().reset();
+        CloudStorageScreen.resetMemorizedPage();
     }
 
     public static UUID getOfflinePlayerUUID() {

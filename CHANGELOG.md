@@ -1,1 +1,2 @@
-1. Fixed an issue of abnormality when the number of pages is too large
+1. Add 2 new features
+2. Support page jump (Left-click on the page number, type the page number and press Enter)
