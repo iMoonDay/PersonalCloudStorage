@@ -9,6 +9,7 @@ import com.imoonday.personalcloudstorage.init.ModMenuType;
 import com.imoonday.personalcloudstorage.mixin.SlotAccessor;
 import com.imoonday.personalcloudstorage.network.SyncCurrentPagePacket;
 import com.imoonday.personalcloudstorage.platform.Services;
+import lombok.Getter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -34,10 +35,13 @@ public class CloudStorageMenu extends AbstractContainerMenu {
     public static final int REMOVE_PAGE_FORCED_BUTTON_ID = 4;
     private final Player player;
     private final Level level;
+    @Getter
     private final CloudStorage cloudStorage;
+    @Getter
     private final int containerRows;
     private final List<CloudStorageSlot> cloudStorageSlots = new ArrayList<>();
     private int prevPage = -1;
+    @Getter
     private int currentPage = 0;
     private PageContainer page;
     @Nullable
@@ -291,16 +295,8 @@ public class CloudStorageMenu extends AbstractContainerMenu {
         this.listener = listener;
     }
 
-    public CloudStorage getCloudStorage() {
-        return cloudStorage;
-    }
-
     private CloudStorage getPlayerCloudStorage() {
         return CloudStorage.of(player);
-    }
-
-    public int getCurrentPage() {
-        return currentPage;
     }
 
     public void setCurrentPage(int page) {
@@ -314,10 +310,6 @@ public class CloudStorageMenu extends AbstractContainerMenu {
 
     public boolean shouldMemorizePage() {
         return cloudStorage.getSettings().memorizePage;
-    }
-
-    public int getContainerRows() {
-        return this.containerRows;
     }
 
     @Override

@@ -6,7 +6,10 @@ import com.imoonday.personalcloudstorage.client.screen.menu.CloudStorageMenu;
 import com.imoonday.personalcloudstorage.network.SyncCloudStorageS2CPacket;
 import com.imoonday.personalcloudstorage.network.SyncSettingsPacket;
 import com.imoonday.personalcloudstorage.platform.Services;
-import com.mojang.logging.LogUtils;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+import lombok.extern.slf4j.Slf4j;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -24,19 +27,23 @@ import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Math;
-import org.slf4j.Logger;
 
 import java.util.*;
 
+@Slf4j
+@EqualsAndHashCode
 public class CloudStorage implements IterableWithSize<PageContainer> {
 
     public static final int SLOTS_PER_ROW = 9;
     public static final int MAX_ROWS = 6;
-    private static final Logger LOGGER = LogUtils.getLogger();
     protected final Map<Integer, PageContainer> pages;
+    @Getter
     protected final Settings settings = new Settings();
+    @Getter
     protected UUID playerUUID;
+    @Getter
     protected int pageSize;
+    @Getter
     protected int totalPages;
     @Nullable
     protected Component playerName;
@@ -204,20 +211,8 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
         return items;
     }
 
-    public UUID getPlayerUUID() {
-        return playerUUID;
-    }
-
-    public int getPageSize() {
-        return pageSize;
-    }
-
     public boolean hasMaxPageSize() {
         return pageSize >= SLOTS_PER_ROW * MAX_ROWS;
-    }
-
-    public int getTotalPages() {
-        return totalPages;
     }
 
     @Nullable
@@ -425,10 +420,6 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
         }, null, false), result, false);
     }
 
-    public Settings getSettings() {
-        return settings;
-    }
-
     public CompoundTag save(CompoundTag tag) {
         if (tag == null) {
             tag = new CompoundTag();
@@ -465,18 +456,6 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
         if (player instanceof ServerPlayer serverPlayer) {
             of(serverPlayer).syncToPlayer(serverPlayer);
         }
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(pages, settings, playerUUID, pageSize, totalPages, playerName);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof CloudStorage storage)) return false;
-        return pageSize == storage.pageSize && totalPages == storage.totalPages && Objects.equals(pages, storage.pages) && Objects.equals(settings, storage.settings) && Objects.equals(playerUUID, storage.playerUUID) && Objects.equals(playerName, storage.playerName);
     }
 
     @Override
@@ -520,7 +499,7 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
             }
             return storage;
         } catch (Throwable t) {
-            LOGGER.error("Failed to load cloud storage from tag: {}", tag, t);
+            log.error("Failed to load cloud storage from tag: {}", tag, t);
             return null;
         }
     }
@@ -555,6 +534,8 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
         return pages;
     }
 
+    @ToString
+    @EqualsAndHashCode
     public static class Settings {
 
         public boolean autoDownload;
@@ -578,16 +559,6 @@ public class CloudStorage implements IterableWithSize<PageContainer> {
             if (tag.contains("cycleThroughPages")) cycleThroughPages = tag.getBoolean("cycleThroughPages");
             if (tag.contains("memorizePage")) memorizePage = tag.getBoolean("memorizePage");
             if (tag.contains("alwaysUpload")) alwaysUpload = tag.getBoolean("alwaysUpload");
-        }
-
-        @Override
-        public String toString() {
-            return "CloudStorageSettings{" +
-                   "autoDownload=" + autoDownload +
-                   ", autoUpload=" + autoUpload +
-                   ", cycleThroughPages=" + cycleThroughPages +
-                   ", memorizePage=" + memorizePage +
-                   '}';
         }
     }
 }

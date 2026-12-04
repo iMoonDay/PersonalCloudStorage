@@ -4,20 +4,19 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.imoonday.personalcloudstorage.PersonalCloudStorage;
 import com.imoonday.personalcloudstorage.platform.Services;
-import com.mojang.logging.LogUtils;
+import lombok.extern.slf4j.Slf4j;
 import net.minecraft.nbt.CompoundTag;
-import org.slf4j.Logger;
 
 import java.io.File;
 import java.io.FileWriter;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+@Slf4j
 public class ServerConfig {
 
     public static final int MAX_PAGES = 1000000;
     public static final int DEFAULT_MAX_PAGES = 1000;
-    private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ServerConfig instance;
     private static ServerConfig clientCache;
@@ -71,7 +70,7 @@ public class ServerConfig {
     }
 
     public static void load() {
-        LOGGER.info("Loading server config");
+        log.info("Loading server config");
         try {
             File file = getConfigDir();
             if (file.exists()) {
@@ -79,17 +78,17 @@ public class ServerConfig {
                 ServerConfig config = fromJson(json);
                 if (config != null) {
                     instance = config;
-                    LOGGER.info("Server config loaded");
+                    log.info("Server config loaded");
                 } else {
-                    LOGGER.warn("Failed to parse config file, saving current config");
+                    log.warn("Failed to parse config file, saving current config");
                     get().save();
                 }
             } else {
-                LOGGER.warn("Config file does not exist, creating new one");
+                log.warn("Config file does not exist, creating new one");
                 get().save();
             }
         } catch (Exception e) {
-            LOGGER.error("Failed to read from config file", e);
+            log.error("Failed to read from config file", e);
         }
     }
 
@@ -105,7 +104,7 @@ public class ServerConfig {
         try (FileWriter writer = new FileWriter(file)) {
             writer.write(toJson());
         } catch (Exception e) {
-            LOGGER.error("Failed to write to config file", e);
+            log.error("Failed to write to config file", e);
         }
     }
 

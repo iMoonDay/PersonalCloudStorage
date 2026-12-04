@@ -1,6 +1,10 @@
 package com.imoonday.personalcloudstorage.core;
 
 import com.imoonday.personalcloudstorage.api.IterableWithSize;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -12,13 +16,21 @@ import org.apache.commons.lang3.Validate;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
+@ToString
+@EqualsAndHashCode
 public class PageContainer implements Container, IterableWithSize<PageSlot> {
 
     private final Map<Integer, PageSlot> slots;
+    @Getter
     private final int page;
     private int size;
+    @Setter
+    @Getter
     private boolean removed;
 
     public PageContainer(int page, int size) {
@@ -49,14 +61,6 @@ public class PageContainer implements Container, IterableWithSize<PageSlot> {
         return new PageContainer(slots, page, size);
     }
 
-    public boolean isRemoved() {
-        return removed;
-    }
-
-    public void setRemoved(boolean removed) {
-        this.removed = removed;
-    }
-
     public ItemStack replaceItem(int slot, ItemStack stack) {
         return get(slot).replaceItem(stack);
     }
@@ -69,19 +73,6 @@ public class PageContainer implements Container, IterableWithSize<PageSlot> {
         }
         index = Mth.clamp(index, 0, size - 1);
         return slots.computeIfAbsent(index, i -> new PageSlot(page, i));
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof PageContainer list)) return false;
-        if (!super.equals(o)) return false;
-        return page == list.page && size == list.size && removed == list.removed && Objects.equals(slots, list.slots);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(super.hashCode(), slots, page, size, removed);
     }
 
     @Override
@@ -129,22 +120,8 @@ public class PageContainer implements Container, IterableWithSize<PageSlot> {
         return findFirstOrDefault(slot -> !slot.isEmpty() ? false : null, true, false);
     }
 
-    @Override
-    public String toString() {
-        return "PageContainer{" +
-               "page=" + page +
-               ", slots=" + slots +
-               ", size=" + size +
-               ", removed=" + removed +
-               '}';
-    }
-
     public boolean isEmptyList() {
         return false;
-    }
-
-    public int getPage() {
-        return page;
     }
 
     public void setSize(int size) {

@@ -1,11 +1,13 @@
 package com.imoonday.personalcloudstorage.core;
 
+import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 
+@Getter
 public class PageSlot {
 
     private final int page;
@@ -20,18 +22,6 @@ public class PageSlot {
         this.item = item;
         this.page = page;
         this.slot = slot;
-    }
-
-    public ItemStack getItem() {
-        return item;
-    }
-
-    public int getPage() {
-        return page;
-    }
-
-    public int getSlot() {
-        return slot;
     }
 
     public boolean isEmpty() {
